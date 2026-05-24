@@ -1,5 +1,22 @@
-# 数据源配置
+# 邮件配置（QQ邮箱SMTP）
 spring:
+    mail:
+        host: smtp.qq.com
+        port: 587
+        username:
+        password:
+        protocol: smtp
+        properties:
+            mail:
+                smtp:
+                    auth: true
+                    starttls:
+                        enable: true
+                        required: true
+                    ssl:
+                        enable: false
+        default-encoding: UTF-8
+    # 数据源配置
     datasource:
         type: com.alibaba.druid.pool.DruidDataSource
         driverClassName: com.mysql.cj.jdbc.Driver
@@ -15,9 +32,9 @@ spring:
             slave:
                 # 从数据源开关/默认关闭
                 enabled: false
-                url: 
-                username: 
-                password: 
+                url:
+                username:
+                password:
             # 初始连接数
             initialSize: 5
             # 最小连接池数量
@@ -41,7 +58,7 @@ spring:
             testWhileIdle: true
             testOnBorrow: false
             testOnReturn: false
-            webStatFilter: 
+            webStatFilter:
                 enabled: true
             statViewServlet:
                 enabled: true
@@ -61,3 +78,15 @@ spring:
                 wall:
                     config:
                         multi-statement-allow: false
+
+# ITSM模块配置
+itsm:
+    storage:
+        type: local
+        local:
+            path: D:/Dev/Project/ITSM/uploadPath
+        minio:
+            endpoint: http://localhost:9000
+            access-key: minioadmin
+            secret-key: minioadmin
+            bucket: itsm-files

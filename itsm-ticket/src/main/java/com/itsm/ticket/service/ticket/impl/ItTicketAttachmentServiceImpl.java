@@ -1,16 +1,14 @@
 package com.itsm.ticket.service.ticket.impl;
 
-import java.io.File;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import com.itsm.common.config.ItsmConfig;
-import com.itsm.common.utils.file.FileUtils;
 import com.itsm.ticket.domain.ticket.ItTicketAttachment;
 import com.itsm.ticket.mapper.ticket.ItTicketAttachmentMapper;
 import com.itsm.ticket.service.ticket.IItTicketAttachmentService;
+import com.itsm.ticket.service.storage.IStorageService;
 
 @Service
 public class ItTicketAttachmentServiceImpl implements IItTicketAttachmentService
@@ -19,6 +17,9 @@ public class ItTicketAttachmentServiceImpl implements IItTicketAttachmentService
 
     @Autowired
     private ItTicketAttachmentMapper attachmentMapper;
+
+    @Autowired
+    private IStorageService storageService;
 
     @Override
     public ItTicketAttachment selectAttachmentById(Long attachmentId)
@@ -53,14 +54,8 @@ public class ItTicketAttachmentServiceImpl implements IItTicketAttachmentService
     {
         try
         {
-            String localPath = ItsmConfig.getProfile();
-            String fullPath = localPath + filePath;
-            File file = new File(fullPath);
-            if (file.exists())
-            {
-                file.delete();
-                log.info("已删除物理文件: {}", fullPath);
-            }
+            storageService.delete(filePath);
+            log.info("已删除物理文件: {}", filePath);
         }
         catch (Exception e)
         {

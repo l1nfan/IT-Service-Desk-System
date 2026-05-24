@@ -177,6 +177,26 @@ export const dynamicRoutes = [
         meta: { title: '工单详情', activeMenu: '/itsm/ticket' }
       }
     ]
+  },
+  {
+    path: '/itsm/knowledge',
+    component: Layout,
+    hidden: true,
+    permissions: ['itsm:knowledge:query'],
+    children: [
+      {
+        path: 'detail',
+        component: () => import('@/views/itsm/knowledge/detail'),
+        name: 'KnowledgeDetail',
+        meta: { title: '知识详情', activeMenu: '/itsm/knowledge' }
+      },
+      {
+        path: 'search',
+        component: () => import('@/views/itsm/knowledge/search'),
+        name: 'KnowledgeSearch',
+        meta: { title: '知识搜索', activeMenu: '/itsm/knowledge' }
+      }
+    ]
   }
 ]
 

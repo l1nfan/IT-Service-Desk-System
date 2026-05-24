@@ -15,9 +15,12 @@ import com.itsm.ticket.mapper.ticket.ItTicketMapper;
 import com.itsm.ticket.service.ticket.IItNotificationService;
 import com.itsm.ticket.service.ticket.IItSlaConfigService;
 import com.itsm.ticket.service.ticket.IItSlaRecordService;
+import com.itsm.ticket.service.email.IEmailService;
 import com.itsm.ticket.service.workflow.WebSocketPushService;
 import com.itsm.system.service.ISysRoleService;
 import com.itsm.system.service.ISysUserService;
+import java.util.HashMap;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -46,6 +49,9 @@ public class SlaMonitorJob
 
     @Autowired
     private ISysUserService userService;
+
+    @Autowired(required = false)
+    private IEmailService emailService;
 
     public void checkSlaStatus()
     {
@@ -199,6 +205,41 @@ public class SlaMonitorJob
         catch (Exception e)
         {
             log.warn("SLA WebSocket推送失败: ticketId={}", record.getTicketId(), e);
+        }
+
+        try
+        {
+            if (emailService != null && receiverId != null)
+            {
+                SysUser receiver = userService.selectUserById(receiverId);
+                if (receiver != null && receiver.getEmail() != null && !receiver.getEmail().isEmpty())
+                {
+                    Map<String, Object> ctx = new HashMap<>();
+                    ctx.put("ticketNo", ticket != null ? ticket.getTicketNo() : String.valueOf(record.getTicketId()));
+                    ctx.put("slaName", config.getSlaName());
+                    ctx.put("warningLevel", SlaStatus.BREACHED.getCode().equals(slaStatus) ? "超时" : "预警");
+
+                    String template = SlaStatus.BREACHED.getCode().equals(slaStatus) ? "sla-breach" : "sla-warning";
+                    emailService.sendHtmlMail(receiver.getEmail(), notification.getTitle(), template, ctx);
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            log.warn("SLA邮件发送失败: ticketId={}", record.getTicketId(), e);
+            ItNotification emailLog = new ItNotification();
+            emailLog.setTitle(notification.getTitle());
+            emailLog.setContent("收件人: " + (receiverId != null ? receiverId : ""));
+            emailLog.setNotificationType("EMAIL");
+            emailLog.setBusinessId(record.getTicketId());
+            emailLog.setBusinessType("SLA");
+            emailLog.setReceiverId(receiverId);
+            emailLog.setSenderId(0L);
+            emailLog.setSendStatus("FAILED");
+            emailLog.setSendTime(new Date());
+            String template = SlaStatus.BREACHED.getCode().equals(slaStatus) ? "sla-breach" : "sla-warning";
+            emailLog.setTemplateName(template);
+            notificationService.insertNotification(emailLog);
         }
     }
 

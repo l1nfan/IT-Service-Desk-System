@@ -31,6 +31,10 @@
         where business_id = #{businessId} and business_type = #{businessType}
     </select>
 
+    <select id="countRunningInstancesByWorkflowId" resultType="int">
+        select count(*) from wf_instance where workflow_id = #{workflowId} and status = 'RUNNING'
+    </select>
+
     <insert id="insertInstance" parameterType="WfInstance" useGeneratedKeys="true" keyProperty="instanceId">
         insert into wf_instance (
             <if test="workflowId != null">workflow_id,</if>

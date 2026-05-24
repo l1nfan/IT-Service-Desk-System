@@ -77,7 +77,24 @@ public class ItNotificationServiceImpl implements IItNotificationService
         {
             notification.setSendTime(new Date());
         }
+        else if ("FAILED".equals(sendStatus))
+        {
+            // FAILED 状态不清空 sendTime，保留原始发送时间
+            notification.setSendTime(null);
+        }
         notificationMapper.updateNotificationStatus(notification);
+    }
+
+    @Override
+    public int updateNotification(ItNotification notification)
+    {
+        return notificationMapper.updateNotification(notification);
+    }
+
+    @Override
+    public void incrementRetryCount(Long notificationId)
+    {
+        notificationMapper.incrementRetryCount(notificationId);
     }
 
     @Override

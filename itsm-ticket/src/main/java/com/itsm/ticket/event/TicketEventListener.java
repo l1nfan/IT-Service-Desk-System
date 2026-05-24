@@ -163,8 +163,152 @@ public class TicketEventListener
                 }
             }
         }
+        else if ("COMMENT".equals(action))
+        {
+            handleCommentNotification(ticket, event);
+        }
+        else if ("EVALUATE".equals(action))
+        {
+            handleEvaluateNotification(ticket, event);
+        }
 
         webSocketPushService.broadcastTicketUpdate(ticket.getTicketId(), event);
+    }
+
+    private void handleCommentNotification(ItTicket ticket, TicketEvent event)
+    {
+        Long operatorId = event.getOperatorId();
+        if (ticket.getAssigneeId() != null && !ticket.getAssigneeId().equals(operatorId))
+        {
+            ItNotification n = sendNotificationToAssignee(ticket, event);
+            if (n != null)
+            {
+                // 更新为评论通知内容并持久化
+                n.setTitle("工单有新评论: " + ticket.getTitle());
+                n.setContent("工单编号 " + ticket.getTicketNo() + " 有新的评论");
+                notificationService.updateNotification(n);
+                try
+                {
+                    webSocketPushService.pushNotification(ticket.getAssigneeId(), n);
+                    notificationService.updateNotificationStatus(n.getNotificationId(), "SENT");
+                }
+                catch (Exception e)
+                {
+                    log.warn("WebSocket推送评论通知失败, notificationId={}", n.getNotificationId(), e);
+                    notificationService.updateNotificationStatus(n.getNotificationId(), "FAILED");
+                }
+            }
+        }
+        if (ticket.getCreatorId() != null && !ticket.getCreatorId().equals(operatorId))
+        {
+            ItNotification n = sendNotificationToCreator(ticket, event, "您的工单有新评论");
+            if (n != null)
+            {
+                try
+                {
+                    webSocketPushService.pushNotification(ticket.getCreatorId(), n);
+                    notificationService.updateNotificationStatus(n.getNotificationId(), "SENT");
+                }
+                catch (Exception e)
+                {
+                    log.warn("WebSocket推送评论通知失败, notificationId={}", n.getNotificationId(), e);
+                    notificationService.updateNotificationStatus(n.getNotificationId(), "FAILED");
+                }
+            }
+        }
+    }
+
+    private void handleEvaluateNotification(ItTicket ticket, TicketEvent event)
+    {
+        Long adminUserId = getAdminUserId();
+        Long receiverId = null;
+        if (ticket.getAssigneeId() != null)
+        {
+            receiverId = ticket.getAssigneeId();
+        }
+        else if (adminUserId != null)
+        {
+            receiverId = adminUserId;
+        }
+        if (receiverId == null)
+        {
+            log.warn("无法确定低评分评价通知接收人, ticketId={}", ticket.getTicketId());
+            return;
+        }
+
+        ItNotification notification = new ItNotification();
+        notification.setTitle("低评分评价提醒: " + ticket.getTitle());
+        notification.setContent("工单编号 " + ticket.getTicketNo() + " 收到低满意度评价，请关注");
+        notification.setNotificationType("SYSTEM");
+        notification.setBusinessId(ticket.getTicketId());
+        notification.setBusinessType("TICKET");
+        notification.setReceiverId(receiverId);
+        notification.setSenderId(event.getOperatorId());
+        notification.setSendStatus("PENDING");
+        notification.setSendTime(new Date());
+        notificationService.insertNotification(notification);
+
+        try
+        {
+            webSocketPushService.pushNotification(receiverId, notification);
+            notificationService.updateNotificationStatus(notification.getNotificationId(), "SENT");
+        }
+        catch (Exception e)
+        {
+            log.warn("WebSocket推送评价通知失败, notificationId={}", notification.getNotificationId(), e);
+            notificationService.updateNotificationStatus(notification.getNotificationId(), "FAILED");
+        }
+
+        if (adminUserId != null && !adminUserId.equals(receiverId))
+        {
+            ItNotification adminNotification = new ItNotification();
+            adminNotification.setTitle("低评分评价通报: " + ticket.getTitle());
+            adminNotification.setContent("工单编号 " + ticket.getTicketNo() + " 收到低满意度评价");
+            adminNotification.setNotificationType("SYSTEM");
+            adminNotification.setBusinessId(ticket.getTicketId());
+            adminNotification.setBusinessType("TICKET");
+            adminNotification.setReceiverId(adminUserId);
+            adminNotification.setSenderId(event.getOperatorId());
+            adminNotification.setSendStatus("PENDING");
+            adminNotification.setSendTime(new Date());
+            notificationService.insertNotification(adminNotification);
+
+            try
+            {
+                webSocketPushService.pushNotification(adminUserId, adminNotification);
+                notificationService.updateNotificationStatus(adminNotification.getNotificationId(), "SENT");
+            }
+            catch (Exception e)
+            {
+                log.warn("WebSocket推送评价管理员通知失败, notificationId={}", adminNotification.getNotificationId(), e);
+                notificationService.updateNotificationStatus(adminNotification.getNotificationId(), "FAILED");
+            }
+        }
+    }
+
+    private Long getAdminUserId()
+    {
+        try
+        {
+            SysRole roleQuery = new SysRole();
+            roleQuery.setRoleKey("admin");
+            List<SysRole> adminRoles = roleService.selectRoleList(roleQuery);
+            if (!adminRoles.isEmpty())
+            {
+                SysUser userQuery = new SysUser();
+                userQuery.setRoleId(adminRoles.get(0).getRoleId());
+                List<SysUser> adminUsers = userService.selectAllocatedList(userQuery);
+                if (!adminUsers.isEmpty())
+                {
+                    return adminUsers.get(0).getUserId();
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            log.error("查询管理员用户失败", e);
+        }
+        return null;
     }
 
     private ItNotification sendNotificationToApprovers(ItTicket ticket, TicketEvent event)

@@ -99,7 +99,7 @@
             <if test="remark != null">remark = #{remark},</if>
             update_time = sysdate()
         </set>
-        where sla_id = #{slaId}
+        where sla_id = #{slaId} and del_flag = '0'
     </update>
 
     <delete id="deleteSlaConfigById" parameterType="Long">

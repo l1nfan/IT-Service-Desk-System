@@ -6,8 +6,8 @@ itsm:
   version: 3.9.2
   # 版权年份
   copyrightYear: 2026
-  # 文件路径 示例（ Windows配置D:/itsm/uploadPath，Linux配置 /home/itsm/uploadPath）
-  profile: D:/itsm/uploadPath
+  # 文件路径（ Windows配置D:/Dev/Project/ITSM/uploadPath，Linux配置 /home/itsm/uploadPath）
+  profile: D:/Dev/Project/ITSM/uploadPath
   # 获取ip地址开关
   addressEnabled: false
   # 验证码类型 math 数字计算 char 字符验证

@@ -105,7 +105,7 @@ public class ItTicketCategoryServiceImpl implements IItTicketCategoryService
         {
             if (child.getAncestors() != null && child.getAncestors().startsWith(oldAncestors))
             {
-                child.setAncestors(child.getAncestors().replaceFirst(oldAncestors, newAncestors));
+                child.setAncestors(child.getAncestors().replace(oldAncestors, newAncestors));
                 categoryMapper.updateCategory(child);
             }
         }

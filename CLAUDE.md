@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**IT运维工单管理系统 (IT Service Desk Ticketing System)** — graduation project built on the ITSM-Desk framework (originally RuoYi-Vue 3.9.2, fully renamed).
+**IT运维工单管理系统 (IT Service Desk Ticketing System)** — graduation project.
 
 - **Backend**: Spring Boot 4.0.6, Java 25, MyBatis Plus 3.5.15, JWT + Redis auth
 - **Frontend**: Vue 3.5 + Element Plus 2.13 + Pinia 3.0 + ECharts 5.6 (in `itsm-ui/`)

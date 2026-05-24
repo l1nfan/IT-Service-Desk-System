@@ -110,7 +110,7 @@ public class ItTicketController extends BaseController
     public AjaxResult remove(@PathVariable Long[] ticketIds)
     {
         ticketService.deleteTicketByIds(ticketIds);
-        return toAjax(1);
+        return success();
     }
 
     @Log(title = "工单管理", businessType = BusinessType.UPDATE)

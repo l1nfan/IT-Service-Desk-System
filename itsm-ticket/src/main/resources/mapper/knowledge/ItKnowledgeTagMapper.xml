@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itsm.ticket.mapper.knowledge.ItKnowledgeTagMapper">
+
+    <resultMap type="ItKnowledgeTag" id="ItKnowledgeTagResult">
+        <id     property="tagId"       column="tag_id"        />
+        <result property="knowledgeId" column="knowledge_id"  />
+        <result property="tagName"     column="tag_name"      />
+        <result property="createTime"  column="create_time"   />
+    </resultMap>
+
+    <select id="selectTagsByKnowledgeId" parameterType="Long" resultMap="ItKnowledgeTagResult">
+        select * from it_knowledge_tag where knowledge_id = #{knowledgeId}
+    </select>
+
+    <select id="selectTagNamesByKnowledgeId" parameterType="Long" resultType="String">
+        select tag_name from it_knowledge_tag where knowledge_id = #{knowledgeId}
+    </select>
+
+    <insert id="insertTag" parameterType="ItKnowledgeTag" useGeneratedKeys="true" keyProperty="tagId">
+        insert into it_knowledge_tag
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="knowledgeId != null">knowledge_id,</if>
+            <if test="tagName != null">tag_name,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="knowledgeId != null">#{knowledgeId},</if>
+            <if test="tagName != null">#{tagName},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <delete id="deleteTagsByKnowledgeId" parameterType="Long">
+        delete from it_knowledge_tag where knowledge_id = #{knowledgeId}
+    </delete>
+
+</mapper>

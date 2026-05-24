@@ -95,7 +95,7 @@
             <if test="remark != null">remark = #{remark},</if>
             update_time = sysdate()
         </set>
-        where category_id = #{categoryId}
+        where category_id = #{categoryId} and del_flag = '0'
     </update>
 
     <delete id="deleteCategoryById" parameterType="Long">

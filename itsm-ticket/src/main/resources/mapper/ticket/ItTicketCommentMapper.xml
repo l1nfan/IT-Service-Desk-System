@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itsm.ticket.mapper.ticket.ItTicketCommentMapper">
+
+    <resultMap type="ItTicketComment" id="ItTicketCommentResult">
+        <id     property="commentId"    column="comment_id"     />
+        <result property="ticketId"     column="ticket_id"      />
+        <result property="content"      column="content"         />
+        <result property="commentType"  column="comment_type"    />
+        <result property="parentId"     column="parent_id"       />
+        <result property="delFlag"      column="del_flag"        />
+        <result property="createBy"     column="create_by"       />
+        <result property="createTime"   column="create_time"     />
+        <result property="updateBy"     column="update_by"       />
+        <result property="updateTime"   column="update_time"     />
+        <result property="remark"       column="remark"          />
+        <result property="createByName" column="create_by_name"  />
+    </resultMap>
+
+    <sql id="selectCommentVo">
+        select c.comment_id, c.ticket_id, c.content, c.comment_type, c.parent_id,
+               c.del_flag, c.create_by, c.create_time, c.update_by, c.update_time, c.remark,
+               u.nick_name as create_by_name
+        from it_ticket_comment c
+            left join sys_user u on c.create_by = u.user_name
+    </sql>
+
+    <select id="selectCommentById" parameterType="Long" resultMap="ItTicketCommentResult">
+        <include refid="selectCommentVo"/>
+        where c.comment_id = #{commentId} and c.del_flag = '0'
+    </select>
+
+    <select id="selectCommentList" parameterType="ItTicketComment" resultMap="ItTicketCommentResult">
+        <include refid="selectCommentVo"/>
+        <where>
+            c.del_flag = '0'
+            <if test="ticketId != null">AND c.ticket_id = #{ticketId}</if>
+            <if test="commentType != null">AND c.comment_type = #{commentType}</if>
+            <if test="parentId != null">AND c.parent_id = #{parentId}</if>
+        </where>
+        order by c.create_time asc
+    </select>
+
+    <insert id="insertComment" parameterType="ItTicketComment" useGeneratedKeys="true" keyProperty="commentId">
+        insert into it_ticket_comment
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="ticketId != null">ticket_id,</if>
+            <if test="content != null">content,</if>
+            <if test="commentType != null">comment_type,</if>
+            <if test="parentId != null">parent_id,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="ticketId != null">#{ticketId},</if>
+            <if test="content != null">#{content},</if>
+            <if test="commentType != null">#{commentType},</if>
+            <if test="parentId != null">#{parentId},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateComment" parameterType="ItTicketComment">
+        update it_ticket_comment
+        <set>
+            <if test="content != null">content = #{content},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = now()
+        </set>
+        where comment_id = #{commentId}
+    </update>
+
+    <update id="deleteCommentById" parameterType="Long">
+        update it_ticket_comment set del_flag = '2' where comment_id = #{commentId}
+    </update>
+
+</mapper>

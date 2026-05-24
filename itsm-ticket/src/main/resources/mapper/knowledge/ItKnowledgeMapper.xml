@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itsm.ticket.mapper.knowledge.ItKnowledgeMapper">
+
+    <resultMap type="ItKnowledge" id="ItKnowledgeResult">
+        <id     property="knowledgeId"    column="knowledge_id"      />
+        <result property="title"          column="title"             />
+        <result property="content"        column="content"           />
+        <result property="categoryId"     column="category_id"       />
+        <result property="sourceTicketId" column="source_ticket_id"  />
+        <result property="authorId"       column="author_id"         />
+        <result property="reviewerId"     column="reviewer_id"       />
+        <result property="status"         column="status"            />
+        <result property="viewCount"      column="view_count"        />
+        <result property="likeCount"      column="like_count"        />
+        <result property="isTop"          column="is_top"            />
+        <result property="publishTime"    column="publish_time"      />
+        <result property="delFlag"        column="del_flag"          />
+        <result property="createBy"       column="create_by"         />
+        <result property="createTime"     column="create_time"       />
+        <result property="updateBy"       column="update_by"         />
+        <result property="updateTime"     column="update_time"       />
+        <result property="remark"         column="remark"            />
+        <result property="authorName"     column="author_name"       />
+    </resultMap>
+
+    <sql id="selectKnowledgeVo">
+        select k.knowledge_id, k.title, k.content, k.category_id, k.source_ticket_id,
+               k.author_id, k.reviewer_id, k.status, k.view_count, k.like_count,
+               k.is_top, k.publish_time, k.del_flag, k.create_by, k.create_time,
+               k.update_by, k.update_time, k.remark,
+               u.nick_name as author_name
+        from it_knowledge k
+            left join sys_user u on k.author_id = u.user_id
+    </sql>
+
+    <select id="selectKnowledgeById" parameterType="Long" resultMap="ItKnowledgeResult">
+        <include refid="selectKnowledgeVo"/>
+        where k.knowledge_id = #{knowledgeId} and k.del_flag = '0'
+    </select>
+
+    <select id="selectKnowledgeList" parameterType="ItKnowledge" resultMap="ItKnowledgeResult">
+        <include refid="selectKnowledgeVo"/>
+        <where>
+            k.del_flag = '0'
+            <if test="title != null and title != ''">AND k.title like concat('%', #{title}, '%')</if>
+            <if test="status != null and status != ''">AND k.status = #{status}</if>
+            <if test="categoryId != null">AND k.category_id = #{categoryId}</if>
+            <if test="authorId != null">AND k.author_id = #{authorId}</if>
+        </where>
+        order by k.is_top desc, k.create_time desc
+    </select>
+
+    <select id="searchByKeyword" resultMap="ItKnowledgeResult">
+        <include refid="selectKnowledgeVo"/>
+        <where>
+            k.del_flag = '0'
+            <if test="status != null and status != ''">AND k.status = #{status}</if>
+            <choose>
+                <when test="keyword != null and keyword.length() >= 2">
+                    AND MATCH(k.title, k.content) AGAINST(#{keyword} IN NATURAL LANGUAGE MODE)
+                </when>
+                <when test="keyword != null and keyword.length() > 0">
+                    AND (k.title like concat('%', #{keyword}, '%') OR k.content like concat('%', #{keyword}, '%'))
+                </when>
+            </choose>
+        </where>
+        order by
+        <choose>
+            <when test="keyword != null and keyword.length() >= 2">
+                MATCH(k.title, k.content) AGAINST(#{keyword} IN NATURAL LANGUAGE MODE) desc,
+            </when>
+        </choose>
+        k.is_top desc, k.create_time desc
+    </select>
+
+    <insert id="insertKnowledge" parameterType="ItKnowledge" useGeneratedKeys="true" keyProperty="knowledgeId">
+        insert into it_knowledge
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="title != null">title,</if>
+            <if test="content != null">content,</if>
+            <if test="categoryId != null">category_id,</if>
+            <if test="sourceTicketId != null">source_ticket_id,</if>
+            <if test="authorId != null">author_id,</if>
+            <if test="status != null">status,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="title != null">#{title},</if>
+            <if test="content != null">#{content},</if>
+            <if test="categoryId != null">#{categoryId},</if>
+            <if test="sourceTicketId != null">#{sourceTicketId},</if>
+            <if test="authorId != null">#{authorId},</if>
+            <if test="status != null">#{status},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateKnowledge" parameterType="ItKnowledge">
+        update it_knowledge
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="reviewerId != null">reviewer_id = #{reviewerId},</if>
+            <if test="publishTime != null">publish_time = #{publishTime},</if>
+            <if test="isTop != null">is_top = #{isTop},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = now()
+        </set>
+        where knowledge_id = #{knowledgeId}
+    </update>
+
+    <update id="deleteKnowledgeById" parameterType="Long">
+        update it_knowledge set del_flag = '2' where knowledge_id = #{knowledgeId}
+    </update>
+
+    <update id="incrementViewCount" parameterType="Long">
+        update it_knowledge set view_count = view_count + 1 where knowledge_id = #{knowledgeId}
+    </update>
+
+</mapper>

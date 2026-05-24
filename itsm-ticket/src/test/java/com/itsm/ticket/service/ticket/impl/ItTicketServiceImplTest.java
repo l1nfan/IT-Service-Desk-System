@@ -18,6 +18,7 @@ import com.itsm.ticket.domain.ticket.ItTicket;
 import com.itsm.ticket.enums.TicketStatus;
 import com.itsm.ticket.enums.TicketTransition;
 import com.itsm.ticket.mapper.ticket.ItTicketMapper;
+import com.itsm.ticket.service.ticket.IItTicketChangeLogService;
 import com.itsm.ticket.service.ticket.IItTicketLogService;
 import com.itsm.ticket.service.ticket.IItTicketProcessLogService;
 import com.itsm.ticket.service.workflow.IWorkflowEngine;
@@ -43,6 +44,9 @@ class ItTicketServiceImplTest
 
     @Mock
     private IWorkflowEngine workflowEngine;
+
+    @Mock
+    private IItTicketChangeLogService changeLogService;
 
     @Mock
     private IItTicketProcessLogService processLogService;

@@ -49,3 +49,6 @@ nbdist/
 # Claude Code local settings (may contain secrets)
 .claude/settings.local.json
 .claude/settings.local.yaml
+
+# Trae IDE
+.trae/

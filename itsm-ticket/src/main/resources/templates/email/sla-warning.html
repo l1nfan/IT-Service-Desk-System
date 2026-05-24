@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: 'Microsoft YaHei', Arial, sans-serif; margin: 0; padding: 20px; background: #f5f7fa; }
+        .container { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,.1); }
+        .header { background: #E6A23C; color: #fff; padding: 24px; text-align: center; }
+        .header h2 { margin: 0; font-size: 20px; }
+        .body { padding: 24px; }
+        .info-item { margin-bottom: 12px; }
+        .info-label { color: #909399; font-size: 13px; }
+        .info-value { color: #303133; font-size: 15px; margin-top: 2px; }
+        .warning { background: #fdf6ec; border: 1px solid #faecd8; padding: 12px; border-radius: 4px; color: #E6A23C; margin-top: 16px; }
+        .footer { background: #f5f7fa; padding: 16px 24px; text-align: center; color: #909399; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>SLA预警提醒</h2>
+        </div>
+        <div class="body">
+            <p>工单即将达到SLA时限，请尽快处理：</p>
+            <div class="info-item">
+                <div class="info-label">工单编号</div>
+                <div class="info-value" th:text="${ticketNo}">TK-20260518-0001</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">SLA配置</div>
+                <div class="info-value" th:text="${slaName}">标准SLA</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">预警级别</div>
+                <div class="info-value" th:text="${warningLevel}">预警</div>
+            </div>
+            <div class="warning">
+                <strong>请尽快登录系统处理该工单，避免SLA超时。</strong>
+            </div>
+        </div>
+        <div class="footer">
+            <p>此邮件由IT运维工单管理系统自动发送，请勿回复</p>
+        </div>
+    </div>
+</body>
+</html>

@@ -275,8 +275,14 @@ public class WorkflowEngineImpl implements IWorkflowEngine
         task.setNodeName(getNodeName(nodeKey));
         task.setAssigneeId(assigneeId);
         task.setAssigneeName(assigneeName);
-        task.setStatus("PENDING");
+        task.setStatus(assigneeId != null ? "PENDING" : "UNASSIGNED");
         taskService.insertTask(task);
+
+        if (assigneeId == null)
+        {
+            log.warn("创建待办任务无处理人: instanceId={}, nodeKey={}, node配置可能缺失",
+                instance.getInstanceId(), nodeKey);
+        }
 
         log.info("创建待办任务: instanceId={}, nodeKey={}, assigneeId={}",
             instance.getInstanceId(), nodeKey, assigneeId);

@@ -40,6 +40,7 @@
             <if test="ticketId != null">and ticket_id = #{ticketId}</if>
             <if test="slaConfigId != null">and sla_config_id = #{slaConfigId}</if>
             <if test="status != null and status != ''">and status = #{status}</if>
+            and ticket_id is not null
         </where>
         order by record_id desc
     </select>

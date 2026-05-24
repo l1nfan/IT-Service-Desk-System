@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: 'Microsoft YaHei', Arial, sans-serif; margin: 0; padding: 20px; background: #f5f7fa; }
+        .container { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,.1); }
+        .header { background: #E6A23C; color: #fff; padding: 24px; text-align: center; }
+        .header h2 { margin: 0; font-size: 20px; }
+        .body { padding: 24px; }
+        .info-item { margin-bottom: 12px; }
+        .info-label { color: #909399; font-size: 13px; }
+        .info-value { color: #303133; font-size: 15px; margin-top: 2px; }
+        .warning { background: #fdf6ec; border: 1px solid #faecd8; padding: 12px; border-radius: 4px; color: #E6A23C; margin-top: 16px; }
+        .footer { background: #f5f7fa; padding: 16px 24px; text-align: center; color: #909399; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>低评分评价提醒</h2>
+        </div>
+        <div class="body">
+            <p th:text="'您好 ' + ${userName} + '，您处理的工单收到了低评分评价：'"></p>
+            <div class="info-item">
+                <div class="info-label">工单编号</div>
+                <div class="info-value" th:text="${ticket.ticketNo}">TK-20260518-0001</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">工单标题</div>
+                <div class="info-value" th:text="${ticket.title}">工单标题</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">评价人</div>
+                <div class="info-value" th:text="${operatorName}">评价人</div>
+            </div>
+            <div class="warning">
+                <strong>该工单评价满意度较低，请关注并改进服务质量。</strong>
+            </div>
+        </div>
+        <div class="footer">
+            <p>此邮件由IT运维工单管理系统自动发送，请勿回复</p>
+        </div>
+    </div>
+</body>
+</html>

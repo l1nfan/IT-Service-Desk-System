@@ -17,13 +17,13 @@
 
     <dependencies>
 
-        <!-- RuoYi通用工具 -->
+        <!-- 通用工具模块 -->
         <dependency>
             <groupId>com.itsm</groupId>
             <artifactId>itsm-common</artifactId>
         </dependency>
 
-        <!-- RuoYi系统模块（用户、部门、字典等） -->
+        <!-- 系统模块（用户、部门、字典等） -->
         <dependency>
             <groupId>com.itsm</groupId>
             <artifactId>itsm-system</artifactId>
@@ -32,6 +32,25 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-websocket</artifactId>
+        </dependency>
+
+        <!-- 邮件发送 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
+        <!-- Thymeleaf模板引擎（邮件模板渲染） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+
+        <!-- MinIO对象存储 -->
+        <dependency>
+            <groupId>io.minio</groupId>
+            <artifactId>minio</artifactId>
+            <version>8.5.7</version>
         </dependency>
 
         <dependency>

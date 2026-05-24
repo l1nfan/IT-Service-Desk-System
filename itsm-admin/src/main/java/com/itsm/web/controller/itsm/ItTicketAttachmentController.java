@@ -1,5 +1,6 @@
 package com.itsm.web.controller.itsm;
 
+import java.io.InputStream;
 import java.util.List;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import com.itsm.common.annotation.Log;
@@ -18,7 +20,6 @@ import com.itsm.common.config.ItsmConfig;
 import com.itsm.common.core.controller.BaseController;
 import com.itsm.common.core.domain.AjaxResult;
 import com.itsm.common.enums.BusinessType;
-import com.itsm.common.utils.file.FileUploadUtils;
 import com.itsm.common.utils.file.FileUtils;
 import com.itsm.framework.config.ServerConfig;
 import com.itsm.ticket.config.ItsmModuleConfig;
@@ -26,6 +27,7 @@ import com.itsm.ticket.domain.ticket.ItTicketAttachment;
 import com.itsm.ticket.domain.ticket.ItTicket;
 import com.itsm.ticket.service.ticket.IItTicketAttachmentService;
 import com.itsm.ticket.service.ticket.IItTicketService;
+import com.itsm.ticket.service.storage.IStorageService;
 
 @RestController
 @RequestMapping("/itsm/ticket/attachment")
@@ -43,6 +45,9 @@ public class ItTicketAttachmentController extends BaseController
     @Autowired
     private ItsmModuleConfig itsmModuleConfig;
 
+    @Autowired
+    private IStorageService storageService;
+
     @PreAuthorize("@ss.hasPermi('itsm:ticket:query')")
     @GetMapping("/list/{ticketId}")
     public AjaxResult list(@PathVariable Long ticketId)
@@ -54,7 +59,7 @@ public class ItTicketAttachmentController extends BaseController
     @Log(title = "工单附件", businessType = BusinessType.INSERT)
     @PreAuthorize("@ss.hasPermi('itsm:ticket:edit')")
     @PostMapping("/upload")
-    public AjaxResult upload(Long ticketId, MultipartFile file)
+    public AjaxResult upload(@RequestParam Long ticketId, MultipartFile file)
     {
         if (ticketId == null)
         {
@@ -85,8 +90,8 @@ public class ItTicketAttachmentController extends BaseController
         }
         try
         {
-            String filePath = ItsmConfig.getUploadPath();
-            String fileName = FileUploadUtils.upload(filePath, file);
+            String directory = ItsmConfig.getUploadPath();
+            String fileName = storageService.upload(file, directory);
             String url = serverConfig.getUrl() + fileName;
 
             ItTicketAttachment attachment = new ItTicketAttachment();
@@ -129,12 +134,13 @@ public class ItTicketAttachmentController extends BaseController
                 response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                 return;
             }
-            String localPath = ItsmConfig.getProfile();
-            String downloadPath = localPath + FileUtils.stripPrefix(resource);
             String downloadName = attachment.getFileName();
             response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
             FileUtils.setAttachmentResponseHeader(response, downloadName);
-            FileUtils.writeBytes(downloadPath, response.getOutputStream());
+            try (InputStream is = storageService.download(resource))
+            {
+                is.transferTo(response.getOutputStream());
+            }
         }
         catch (Exception e)
         {

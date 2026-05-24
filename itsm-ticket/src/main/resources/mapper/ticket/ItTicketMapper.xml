@@ -203,9 +203,19 @@
 
     <update id="updateTicketStatus" parameterType="ItTicket">
         update it_ticket
-        set status = #{status},
+        <set>
+            status = #{status},
+            <if test="assigneeId != null">assignee_id = #{assigneeId},</if>
+            <if test="assigneeDeptId != null">assignee_dept_id = #{assigneeDeptId},</if>
+            <if test="approverId != null">approver_id = #{approverId},</if>
+            <if test="resolvedBy != null">resolved_by = #{resolvedBy},</if>
+            <if test="actualResolveTime != null">actual_resolve_time = #{actualResolveTime},</if>
+            <if test="closedBy != null">closed_by = #{closedBy},</if>
+            <if test="closeTime != null">close_time = #{closeTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
             update_by = #{updateBy},
             update_time = sysdate()
+        </set>
         where ticket_id = #{ticketId} and del_flag = '0' and status = #{oldStatus}
     </update>
 

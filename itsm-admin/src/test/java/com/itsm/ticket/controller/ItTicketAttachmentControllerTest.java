@@ -16,7 +16,6 @@ import com.itsm.common.config.ItsmConfig;
 import com.itsm.common.core.domain.AjaxResult;
 import com.itsm.common.core.domain.model.LoginUser;
 import com.itsm.common.utils.SecurityUtils;
-import com.itsm.common.utils.file.FileUploadUtils;
 import com.itsm.framework.config.ServerConfig;
 import com.itsm.ticket.config.ItsmModuleConfig;
 import com.itsm.ticket.domain.ticket.ItTicket;
@@ -24,6 +23,7 @@ import com.itsm.ticket.domain.ticket.ItTicketAttachment;
 import com.itsm.ticket.enums.TicketStatus;
 import com.itsm.ticket.service.ticket.IItTicketAttachmentService;
 import com.itsm.ticket.service.ticket.IItTicketService;
+import com.itsm.ticket.service.storage.IStorageService;
 import com.itsm.web.controller.itsm.ItTicketAttachmentController;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -43,6 +43,9 @@ class ItTicketAttachmentControllerTest
 
     @Mock
     private ItsmModuleConfig itsmModuleConfig;
+
+    @Mock
+    private IStorageService storageService;
 
     @InjectMocks
     private ItTicketAttachmentController controller;
@@ -209,7 +212,7 @@ class ItTicketAttachmentControllerTest
 
     @Test
     @DisplayName("upload成功上传附件")
-    void upload_Success()
+    void upload_Success() throws Exception
     {
         when(ticketService.selectTicketById(1L)).thenReturn(testTicket);
         when(itsmModuleConfig.getMaxAttachmentSizeMb()).thenReturn(50L);
@@ -217,14 +220,13 @@ class ItTicketAttachmentControllerTest
         when(attachmentService.selectAttachmentsByTicketId(1L)).thenReturn(Collections.emptyList());
         when(attachmentService.insertAttachment(any(ItTicketAttachment.class))).thenReturn(1);
         when(serverConfig.getUrl()).thenReturn("http://localhost:8080");
+        when(storageService.upload(any(MultipartFile.class), anyString()))
+                .thenReturn("/profile/upload/2026/05/17/test.pdf");
 
         try (MockedStatic<ItsmConfig> itsmConfigMock = mockStatic(ItsmConfig.class);
-             MockedStatic<FileUploadUtils> fileUploadUtilsMock = mockStatic(FileUploadUtils.class);
              MockedStatic<SecurityUtils> securityUtilsMock = mockStatic(SecurityUtils.class))
         {
             itsmConfigMock.when(ItsmConfig::getUploadPath).thenReturn("/upload/path");
-            fileUploadUtilsMock.when(() -> FileUploadUtils.upload(anyString(), any(MultipartFile.class)))
-                    .thenReturn("/profile/upload/2026/05/17/test.pdf");
 
             LoginUser loginUser = mock(LoginUser.class);
             when(loginUser.getUsername()).thenReturn("admin");
@@ -236,6 +238,7 @@ class ItTicketAttachmentControllerTest
             assertNotNull(result.get("url"));
             assertNotNull(result.get("fileName"));
             verify(attachmentService).insertAttachment(any(ItTicketAttachment.class));
+            verify(storageService).upload(any(MultipartFile.class), anyString());
         }
     }
 

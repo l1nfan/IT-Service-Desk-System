@@ -43,8 +43,11 @@
                <el-button v-if="ticket.status === 'ASSIGNED' || ticket.status === 'PROCESSING'" type="warning" @click="handleReassign" v-hasPermi="['itsm:ticket:assign']">
                   转派
                </el-button>
-               <el-button v-for="t in availableTransitions" :key="t.code" type="primary" @click="handleTransit(t)" v-hasPermi="t.permission ? [t.permission] : []">
+               <el-button v-for="t in availableTransitions" :key="t.code" type="primary" @click="handleTransit(t)" v-hasPermi="t.permission ? [t.permission] : ['itsm:ticket:edit']">
                   {{ t.label }}
+               </el-button>
+               <el-button v-if="ticket.status === 'CLOSED'" type="success" @click="handleGenerateKnowledge" v-hasPermi="['itsm:knowledge:add']">
+                  生成知识文章
                </el-button>
             </div>
          </el-card>
@@ -147,6 +150,30 @@
                   </el-table-column>
                </el-table>
             </el-tab-pane>
+
+            <el-tab-pane label="评论沟通" name="comment">
+               <CommentSection :ticket-id="ticketId" />
+            </el-tab-pane>
+
+            <el-tab-pane label="工单评价" name="evaluation">
+               <EvaluationForm v-if="ticket.status === 'CLOSED' && !evaluation && isCreator" :ticket-id="ticketId" @submitted="onEvaluationSubmitted" />
+               <EvaluationDisplay v-else-if="evaluation" :evaluation="evaluation" />
+               <el-empty v-else description="仅工单创建人可评价" />
+            </el-tab-pane>
+
+            <el-tab-pane label="变更历史" name="change-log">
+               <el-table :data="changeLogList" border>
+                  <el-table-column label="字段" prop="fieldLabel" width="120" align="center" />
+                  <el-table-column label="变更前" prop="oldValue" min-width="150" :show-overflow-tooltip="true" />
+                  <el-table-column label="变更后" prop="newValue" min-width="150" :show-overflow-tooltip="true" />
+                  <el-table-column label="变更人" prop="changeBy" width="120" align="center" />
+                  <el-table-column label="变更时间" prop="changeTime" width="160" align="center">
+                     <template #default="scope">
+                        <span>{{ parseTime(scope.row.changeTime) }}</span>
+                     </template>
+                  </el-table-column>
+               </el-table>
+            </el-tab-pane>
          </el-tabs>
       </div>
 
@@ -232,15 +259,23 @@ import { getTicket, approveTicket, assignTicket, reassignTicket, transitTicket, 
 import { listUser } from "@/api/system/user"
 import { getToken } from "@/utils/auth"
 import request from "@/utils/request"
+import { getEvaluationByTicket } from "@/api/itsm/evaluation"
+import { listChangeLog } from "@/api/itsm/changeLog"
+import { generateFromTicket } from "@/api/itsm/knowledge"
+import useUserStore from "@/store/modules/user"
 import TicketStatusTag from "./components/TicketStatusTag.vue"
 import TicketTimeline from "./components/TicketTimeline.vue"
 import TicketProcessForm from "./components/TicketProcessForm.vue"
+import CommentSection from "../comment/CommentSection.vue"
+import EvaluationForm from "../evaluation/EvaluationForm.vue"
+import EvaluationDisplay from "../evaluation/EvaluationDisplay.vue"
 
 const { proxy } = getCurrentInstance()
 const { itsm_ticket_priority, itsm_ticket_status, itsm_ticket_source } = useDict("itsm_ticket_priority", "itsm_ticket_status", "itsm_ticket_source")
 
 const route = useRoute()
 const router = useRouter()
+const userStore = useUserStore()
 
 const ticketId = ref(null)
 const ticket = ref({})
@@ -252,6 +287,10 @@ const availableTransitions = ref([])
 const processLogList = ref([])
 const userList = ref([])
 
+const isCreator = computed(() => {
+   return ticket.value.creatorId != null && Number(ticket.value.creatorId) === Number(userStore.id)
+})
+
 const approveOpen = ref(false)
 const assignOpen = ref(false)
 const reassignOpen = ref(false)
@@ -261,9 +300,11 @@ const assignForm = ref({})
 const reassignForm = ref({})
 const transitForm = ref({})
 const slaRecord = ref(null)
+const evaluation = ref(null)
+const changeLogList = ref([])
 
 const uploadUrl = ref(import.meta.env.VITE_APP_BASE_API + "/itsm/ticket/attachment/upload")
-const uploadHeaders = ref({ Authorization: "Bearer " + getToken() })
+const uploadHeaders = computed(() => ({ Authorization: "Bearer " + getToken() }))
 
 const approveRules = {
    status: [{ required: true, message: "审批结果不能为空", trigger: "change" }]
@@ -281,19 +322,22 @@ function loadTicket() {
    getTicket(ticketId.value).then(response => {
       ticket.value = response.data
       loading.value = false
+   }).catch(() => {
+      loading.value = false
+      proxy.$modal.msgError("加载工单失败")
    })
 }
 
 function loadAttachments() {
    listAttachment(ticketId.value).then(response => {
       attachmentList.value = response.data || []
-   })
+   }).catch(() => {})
 }
 
 function loadLogs() {
    listTicketLog(ticketId.value).then(response => {
       logList.value = response.data || []
-   })
+   }).catch(() => {})
 }
 
 function loadAvailableTransitions() {
@@ -327,6 +371,26 @@ function loadSlaRecord() {
    }).catch(() => {
       slaRecord.value = null
    })
+}
+
+function loadEvaluation() {
+   getEvaluationByTicket(ticketId.value).then(response => {
+      evaluation.value = response.data || null
+   }).catch(() => {
+      evaluation.value = null
+   })
+}
+
+function loadChangeLogs() {
+   listChangeLog({ ticketId: ticketId.value }).then(response => {
+      changeLogList.value = response.rows || []
+   }).catch(() => {
+      changeLogList.value = []
+   })
+}
+
+function onEvaluationSubmitted() {
+   loadEvaluation()
 }
 
 function getSlaStatusType(status) {
@@ -447,6 +511,7 @@ function handleTransit(transition) {
    transitForm.value = {
       ticketId: ticketId.value,
       targetStatus: transition.code,
+      action: transition.action,
       remark: undefined
    }
    transitOpen.value = true
@@ -512,6 +577,15 @@ function submitTransit(formData) {
    })
 }
 
+function handleGenerateKnowledge() {
+   proxy.$modal.confirm('是否根据该工单生成知识文章草稿？').then(function() {
+      return generateFromTicket(ticketId.value)
+   }).then(response => {
+      proxy.$modal.msgSuccess("知识文章草稿已生成")
+      router.push({ path: '/itsm/knowledge', query: { highlight: response.data.knowledgeId } })
+   }).catch(() => {})
+}
+
 onMounted(() => {
    ticketId.value = route.params.ticketId || route.query.ticketId
    if (ticketId.value) {
@@ -521,6 +595,10 @@ onMounted(() => {
       loadAvailableTransitions()
       loadProcessLogs()
       loadSlaRecord()
+      loadEvaluation()
+      loadChangeLogs()
+   } else {
+      loading.value = false
    }
 })
 </script>

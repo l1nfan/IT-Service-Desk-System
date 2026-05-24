@@ -28,4 +28,6 @@ public interface ItNotificationMapper
     int deleteNotificationByIds(Long[] notificationIds);
 
     List<ItNotification> selectNotificationList(ItNotification notification);
+
+    int incrementRetryCount(Long notificationId);
 }

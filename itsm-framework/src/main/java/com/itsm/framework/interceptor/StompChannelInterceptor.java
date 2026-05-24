@@ -43,7 +43,10 @@ public class StompChannelInterceptor implements ChannelInterceptor
                 else
                 {
                     log.warn("STOMP CONNECT rejected: no loginUser in session");
-                    return null;
+                    StompHeaderAccessor errorAccessor = StompHeaderAccessor.create(StompCommand.ERROR);
+                    errorAccessor.setSessionId(accessor.getSessionId());
+                    errorAccessor.setMessage("Authentication required");
+                    return MessageBuilder.createMessage(new byte[0], errorAccessor.getMessageHeaders());
                 }
             }
         }

@@ -358,7 +358,7 @@ const approveForm = ref({})
 const formFileList = ref([])
 const slaMap = ref({})
 const uploadUrl = ref(import.meta.env.VITE_APP_BASE_API + "/itsm/ticket/attachment/upload")
-const uploadHeaders = ref({ Authorization: "Bearer " + getToken() })
+const uploadHeaders = computed(() => ({ Authorization: "Bearer " + getToken() }))
 
 const data = reactive({
   form: {},
@@ -488,7 +488,8 @@ function handleAdd() {
 function handleUpdate(row) {
   reset()
   getCategoryTree()
-  const ticketId = row.ticketId || ids.value
+  const ticketId = row ? row.ticketId : ids.value[0]
+  if (!ticketId) return
   getTicket(ticketId).then(response => {
     form.value = response.data
     open.value = true
@@ -572,7 +573,8 @@ function submitApprove() {
 }
 
 function handleDelete(row) {
-  const ticketIds = row.ticketId || ids.value
+  const ticketIds = row ? row.ticketId : ids.value.join(',')
+  if (!ticketIds) return
   proxy.$modal.confirm('是否确认删除工单编号为"' + ticketIds + '"的数据项？').then(function() {
     return delTicket(ticketIds)
   }).then(() => {

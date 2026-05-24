@@ -10,7 +10,7 @@
 
     <name>itsm</name>
     <url>https://github.com/l1nfan/IT-Service-Desk</url>
-    <description>若依管理系统</description>
+    <description>IT运维工单管理系统</description>
     
     <properties>
         <itsm.version>3.9.2</itsm.version>

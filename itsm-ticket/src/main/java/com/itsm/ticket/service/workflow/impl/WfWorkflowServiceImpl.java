@@ -4,6 +4,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.itsm.common.exception.ServiceException;
 import com.itsm.ticket.domain.workflow.WfNode;
 import com.itsm.ticket.domain.workflow.WfTransition;
 import com.itsm.ticket.domain.workflow.WfWorkflow;
@@ -23,6 +24,9 @@ public class WfWorkflowServiceImpl implements IWfWorkflowService
 
     @Autowired
     private WfTransitionMapper transitionMapper;
+
+    @Autowired
+    private com.itsm.ticket.mapper.workflow.WfInstanceMapper instanceMapper;
 
     @Override
     public WfWorkflow selectWorkflowById(Long workflowId)
@@ -52,6 +56,11 @@ public class WfWorkflowServiceImpl implements IWfWorkflowService
     @Override
     public int updateWorkflow(WfWorkflow workflow)
     {
+        int runningCount = instanceMapper.countRunningInstancesByWorkflowId(workflow.getWorkflowId());
+        if (runningCount > 0)
+        {
+            throw new ServiceException("该流程有 " + runningCount + " 个运行中的实例，无法修改");
+        }
         nodeMapper.deleteNodesByWorkflowId(workflow.getWorkflowId());
         transitionMapper.deleteTransitionsByWorkflowId(workflow.getWorkflowId());
         int rows = workflowMapper.updateWorkflow(workflow);

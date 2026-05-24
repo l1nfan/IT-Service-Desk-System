@@ -44,12 +44,19 @@ public class ItNotification implements Serializable
     @Excel(name = "创建时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
     private Date createTime;
 
+    private Integer retryCount;
+
+    private String templateName;
+
+    private String templateContext;
+
     public ItNotification()
     {
         this.notificationType = "SYSTEM";
         this.senderId = 0L;
         this.isRead = "0";
         this.sendStatus = "PENDING";
+        this.retryCount = 0;
     }
 
     public Long getNotificationId()
@@ -180,5 +187,35 @@ public class ItNotification implements Serializable
     public void setCreateTime(Date createTime)
     {
         this.createTime = createTime;
+    }
+
+    public Integer getRetryCount()
+    {
+        return retryCount;
+    }
+
+    public void setRetryCount(Integer retryCount)
+    {
+        this.retryCount = retryCount;
+    }
+
+    public String getTemplateName()
+    {
+        return templateName;
+    }
+
+    public void setTemplateName(String templateName)
+    {
+        this.templateName = templateName;
+    }
+
+    public String getTemplateContext()
+    {
+        return templateContext;
+    }
+
+    public void setTemplateContext(String templateContext)
+    {
+        this.templateContext = templateContext;
     }
 }

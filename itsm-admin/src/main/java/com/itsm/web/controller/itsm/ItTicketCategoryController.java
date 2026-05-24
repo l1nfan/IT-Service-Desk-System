@@ -68,7 +68,7 @@ public class ItTicketCategoryController extends BaseController
         {
             return error("修改分类'" + category.getCategoryName() + "'失败，分类名称已存在");
         }
-        if (category.getParentId().equals(category.getCategoryId()))
+        if (category.getParentId() != null && category.getParentId().equals(category.getCategoryId()))
         {
             return error("修改分类'" + category.getCategoryName() + "'失败，上级分类不能是自己");
         }
@@ -81,6 +81,6 @@ public class ItTicketCategoryController extends BaseController
     public AjaxResult remove(@PathVariable Long[] categoryIds)
     {
         categoryService.deleteCategoryByIds(categoryIds);
-        return toAjax(1);
+        return success();
     }
 }

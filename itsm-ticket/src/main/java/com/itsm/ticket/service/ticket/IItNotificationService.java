@@ -21,5 +21,9 @@ public interface IItNotificationService
 
     void updateNotificationStatus(Long notificationId, String sendStatus);
 
+    int updateNotification(ItNotification notification);
+
+    void incrementRetryCount(Long notificationId);
+
     int deleteNotificationByIds(Long[] notificationIds);
 }

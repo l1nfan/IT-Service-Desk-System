@@ -16,11 +16,15 @@
         <result property="sendStatus"       column="send_status"       />
         <result property="sendTime"         column="send_time"         />
         <result property="createTime"       column="create_time"       />
+        <result property="retryCount"       column="retry_count"       />
+        <result property="templateName"     column="template_name"     />
+        <result property="templateContext"  column="template_context"  />
     </resultMap>
 
     <sql id="selectNotificationVo">
         select notification_id, title, content, notification_type, business_id, business_type,
-               sender_id, receiver_id, is_read, read_time, send_status, send_time, create_time
+               sender_id, receiver_id, is_read, read_time, send_status, send_time, create_time,
+               retry_count, template_name, template_context
         from it_notification
     </sql>
 
@@ -51,6 +55,9 @@
             <if test="isRead != null and isRead != ''">is_read,</if>
             <if test="sendStatus != null and sendStatus != ''">send_status,</if>
             <if test="sendTime != null">send_time,</if>
+            <if test="retryCount != null">retry_count,</if>
+            <if test="templateName != null and templateName != ''">template_name,</if>
+            <if test="templateContext != null and templateContext != ''">template_context,</if>
             create_time
         )values(
             <if test="title != null and title != ''">#{title},</if>
@@ -63,6 +70,9 @@
             <if test="isRead != null and isRead != ''">#{isRead},</if>
             <if test="sendStatus != null and sendStatus != ''">#{sendStatus},</if>
             <if test="sendTime != null">#{sendTime},</if>
+            <if test="retryCount != null">#{retryCount},</if>
+            <if test="templateName != null and templateName != ''">#{templateName},</if>
+            <if test="templateContext != null and templateContext != ''">#{templateContext},</if>
             sysdate()
         )
     </insert>
@@ -81,12 +91,19 @@
             <if test="readTime != null">read_time = #{readTime},</if>
             <if test="sendStatus != null and sendStatus != ''">send_status = #{sendStatus},</if>
             <if test="sendTime != null">send_time = #{sendTime},</if>
+            <if test="retryCount != null">retry_count = #{retryCount},</if>
+            <if test="templateName != null and templateName != ''">template_name = #{templateName},</if>
         </set>
         where notification_id = #{notificationId}
     </update>
 
     <update id="updateNotificationStatus" parameterType="ItNotification">
-        update it_notification set send_status = #{sendStatus}, send_time = #{sendTime} where notification_id = #{notificationId}
+        update it_notification
+        <set>
+            send_status = #{sendStatus},
+            <if test="sendTime != null">send_time = #{sendTime},</if>
+        </set>
+        where notification_id = #{notificationId}
     </update>
 
     <update id="markAsRead" parameterType="Long">
@@ -100,10 +117,11 @@
     <select id="selectNotificationList" parameterType="ItNotification" resultMap="ItNotificationResult">
         <include refid="selectNotificationVo"/>
         <where>
-            receiver_id = #{receiverId}
+            <if test="receiverId != null">receiver_id = #{receiverId}</if>
             <if test="notificationType != null and notificationType != ''">and notification_type = #{notificationType}</if>
             <if test="isRead != null and isRead != ''">and is_read = #{isRead}</if>
             <if test="businessType != null and businessType != ''">and business_type = #{businessType}</if>
+            <if test="sendStatus != null and sendStatus != ''">and send_status = #{sendStatus}</if>
         </where>
         order by create_time desc
     </select>
@@ -118,5 +136,9 @@
             #{notificationId}
         </foreach>
     </delete>
+
+    <update id="incrementRetryCount" parameterType="Long">
+        update it_notification set retry_count = retry_count + 1 where notification_id = #{notificationId}
+    </update>
 
 </mapper>

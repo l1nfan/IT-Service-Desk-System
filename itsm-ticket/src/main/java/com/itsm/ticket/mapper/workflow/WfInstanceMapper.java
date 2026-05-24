@@ -11,6 +11,8 @@ public interface WfInstanceMapper
 
     WfInstance selectInstanceByBusinessId(@Param("businessId") Long businessId, @Param("businessType") String businessType);
 
+    int countRunningInstancesByWorkflowId(@Param("workflowId") Long workflowId);
+
     int insertInstance(WfInstance instance);
 
     int updateInstance(WfInstance instance);

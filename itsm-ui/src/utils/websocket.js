@@ -7,12 +7,12 @@ let subscriptions = {}
 let pendingSubscriptions = []
 
 export function connectWebSocket() {
-  const token = getToken()
-  if (!token) return
+  if (!getToken()) return
   if (stompClient && stompClient.active) return
 
   stompClient = new Client({
-    webSocketFactory: () => new SockJS(import.meta.env.VITE_APP_BASE_API + '/ws?token=' + token),
+    // 每次创建连接时动态获取最新 Token
+    webSocketFactory: () => new SockJS(import.meta.env.VITE_APP_BASE_API + '/ws?token=' + getToken()),
     reconnectDelay: 5000,
     heartbeatIncoming: 10000,
     heartbeatOutgoing: 10000,
@@ -29,13 +29,21 @@ export function connectWebSocket() {
   stompClient.activate()
 }
 
+function safeParseMessage(message, callback) {
+  try {
+    const data = JSON.parse(message.body)
+    callback(data)
+  } catch (e) {
+    console.warn('WebSocket消息解析失败:', e)
+  }
+}
+
 function reSubscribeAll() {
   const entries = Object.entries(subscriptions)
   subscriptions = {}
   for (const [key, { destination, callback }] of entries) {
     const sub = stompClient.subscribe(destination, (message) => {
-      const data = JSON.parse(message.body)
-      callback(data)
+      safeParseMessage(message, callback)
     })
     subscriptions[key] = { destination, callback, sub }
   }
@@ -49,15 +57,20 @@ export function disconnectWebSocket() {
   }
 }
 
+function addPendingSubscription(destination, callback) {
+  // 去重：相同 destination 只保留最后一个
+  pendingSubscriptions = pendingSubscriptions.filter(s => s.destination !== destination)
+  pendingSubscriptions.push({ destination, callback })
+}
+
 export function subscribeToUserNotifications(userId, callback) {
   const destination = '/user/queue/notifications'
   if (!stompClient || !stompClient.connected) {
-    pendingSubscriptions.push({ destination, callback })
+    addPendingSubscription(destination, callback)
     return
   }
   const sub = stompClient.subscribe(destination, (message) => {
-    const data = JSON.parse(message.body)
-    callback(data)
+    safeParseMessage(message, callback)
   })
   subscriptions['user-notifications'] = { destination, callback, sub }
 }
@@ -65,12 +78,11 @@ export function subscribeToUserNotifications(userId, callback) {
 export function subscribeToTicket(ticketId, callback) {
   const destination = '/topic/ticket/' + ticketId
   if (!stompClient || !stompClient.connected) {
-    pendingSubscriptions.push({ destination, callback })
+    addPendingSubscription(destination, callback)
     return
   }
   const sub = stompClient.subscribe(destination, (message) => {
-    const data = JSON.parse(message.body)
-    callback(data)
+    safeParseMessage(message, callback)
   })
   subscriptions['ticket-' + ticketId] = { destination, callback, sub }
 }
@@ -78,8 +90,7 @@ export function subscribeToTicket(ticketId, callback) {
 function processPending() {
   for (const { destination, callback } of pendingSubscriptions) {
     const sub = stompClient.subscribe(destination, (message) => {
-      const data = JSON.parse(message.body)
-      callback(data)
+      safeParseMessage(message, callback)
     })
     const key = 'pending-' + destination.replace(/[^a-zA-Z0-9]/g, '-')
     subscriptions[key] = { destination, callback, sub }

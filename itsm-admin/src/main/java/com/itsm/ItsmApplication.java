@@ -7,14 +7,14 @@ import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
  * 启动程序
- * 
+ *
  * @author itsm
  */
 @EnableAsync
 @SpringBootApplication(exclude = { DataSourceAutoConfiguration.class })
 public class ItsmApplication
 {
-    public static void main(String[] args)
+    static void main(String[] args)
     {
         // System.setProperty("spring.devtools.restart.enabled", "false");
         SpringApplication.run(ItsmApplication.class, args);

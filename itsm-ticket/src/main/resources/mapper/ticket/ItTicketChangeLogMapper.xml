@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itsm.ticket.mapper.ticket.ItTicketChangeLogMapper">
+
+    <resultMap type="ItTicketChangeLog" id="ItTicketChangeLogResult">
+        <id     property="changeId"   column="change_id"    />
+        <result property="ticketId"   column="ticket_id"    />
+        <result property="fieldName"  column="field_name"   />
+        <result property="fieldLabel" column="field_label"  />
+        <result property="oldValue"   column="old_value"    />
+        <result property="newValue"   column="new_value"    />
+        <result property="changeType" column="change_type"  />
+        <result property="changeBy"   column="change_by"    />
+        <result property="changeTime" column="change_time"  />
+    </resultMap>
+
+    <select id="selectChangeLogById" parameterType="Long" resultMap="ItTicketChangeLogResult">
+        select * from it_ticket_change_log where change_id = #{changeId}
+    </select>
+
+    <select id="selectChangeLogList" parameterType="ItTicketChangeLog" resultMap="ItTicketChangeLogResult">
+        select * from it_ticket_change_log
+        <where>
+            <if test="ticketId != null">AND ticket_id = #{ticketId}</if>
+            <if test="fieldName != null and fieldName != ''">AND field_name = #{fieldName}</if>
+        </where>
+        order by change_time desc
+    </select>
+
+    <insert id="insertChangeLog" parameterType="ItTicketChangeLog" useGeneratedKeys="true" keyProperty="changeId">
+        insert into it_ticket_change_log
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="ticketId != null">ticket_id,</if>
+            <if test="fieldName != null">field_name,</if>
+            <if test="fieldLabel != null">field_label,</if>
+            <if test="oldValue != null">old_value,</if>
+            <if test="newValue != null">new_value,</if>
+            <if test="changeType != null">change_type,</if>
+            <if test="changeBy != null">change_by,</if>
+            <if test="changeTime != null">change_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="ticketId != null">#{ticketId},</if>
+            <if test="fieldName != null">#{fieldName},</if>
+            <if test="fieldLabel != null">#{fieldLabel},</if>
+            <if test="oldValue != null">#{oldValue},</if>
+            <if test="newValue != null">#{newValue},</if>
+            <if test="changeType != null">#{changeType},</if>
+            <if test="changeBy != null">#{changeBy},</if>
+            <if test="changeTime != null">#{changeTime},</if>
+        </trim>
+    </insert>
+
+</mapper>

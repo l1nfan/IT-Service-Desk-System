@@ -14,6 +14,8 @@ import com.itsm.common.core.redis.RedisCache;
 import com.itsm.common.exception.ServiceException;
 import com.itsm.common.utils.SecurityUtils;
 import com.itsm.common.utils.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.itsm.ticket.domain.ticket.ItTicket;
 import com.itsm.ticket.domain.ticket.ItTicketLog;
 import com.itsm.ticket.domain.ticket.ItTicketProcessLog;
@@ -26,13 +28,18 @@ import com.itsm.ticket.mapper.ticket.ItTicketMapper;
 import com.itsm.ticket.service.ticket.IItTicketLogService;
 import com.itsm.ticket.service.ticket.IItTicketProcessLogService;
 import com.itsm.ticket.service.ticket.IItTicketService;
+import com.itsm.ticket.service.ticket.IItTicketChangeLogService;
 import com.itsm.ticket.service.workflow.IWorkflowEngine;
 import com.itsm.ticket.statemachine.TicketStateMachine;
 import com.itsm.common.annotation.DataScope;
+import com.itsm.system.service.ISysUserService;
+import com.itsm.common.core.domain.entity.SysUser;
 
 @Service
 public class ItTicketServiceImpl implements IItTicketService
 {
+    private static final Logger log = LoggerFactory.getLogger(ItTicketServiceImpl.class);
+
     private static final String TICKET_NO_PREFIX = "TK";
 
     @Autowired
@@ -55,6 +62,12 @@ public class ItTicketServiceImpl implements IItTicketService
 
     @Autowired
     private ApplicationEventPublisher eventPublisher;
+
+    @Autowired
+    private IItTicketChangeLogService changeLogService;
+
+    @Autowired
+    private ISysUserService sysUserService;
 
     @Override
     public ItTicket selectTicketById(Long ticketId)
@@ -144,6 +157,7 @@ public class ItTicketServiceImpl implements IItTicketService
                     existing.getStatus(), existing.getStatus(), null);
             recordProcessLog(ticket.getTicketId(), "UPDATE", "编辑工单",
                     existing.getStatus(), existing.getStatus(), null, null);
+            changeLogService.detectAndRecordChanges(existing, ticket, SecurityUtils.getUsername());
         }
         return rows;
     }
@@ -172,8 +186,9 @@ public class ItTicketServiceImpl implements IItTicketService
                 {
                     workflowEngine.terminateProcess(existing.getWorkflowInstanceId());
                 }
-                catch (Exception ignored)
+                catch (Exception e)
                 {
+                    log.warn("终止流程实例失败: instanceId={}, error={}", existing.getWorkflowInstanceId(), e.getMessage());
                 }
             }
             ticketMapper.deleteTicketById(ticketId);
@@ -187,7 +202,13 @@ public class ItTicketServiceImpl implements IItTicketService
     {
         String dateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String cacheKey = "itsm:ticket:seq:" + dateStr;
-        Long seq = redisCache.increment(cacheKey, 1, 25, TimeUnit.HOURS);
+        // TTL 设为 48 小时，确保跨日时段不会产生重复编号
+        Long seq = redisCache.increment(cacheKey, 1, 48, TimeUnit.HOURS);
+        if (seq == 1)
+        {
+            // 首次生成时设置过期时间，防止 key 永不过期
+            redisCache.expire(cacheKey, 48, TimeUnit.HOURS);
+        }
         if (seq > 9999)
         {
             throw new ServiceException("当日工单编号已用尽，请联系管理员");
@@ -242,6 +263,15 @@ public class ItTicketServiceImpl implements IItTicketService
         ticket.setStatus(transition.getTo().getCode());
         ticket.setOldStatus(existing.getStatus());
         ticket.setUpdateBy(SecurityUtils.getUsername());
+        // 查询新处理人的部门ID
+        if (ticket.getAssigneeId() != null)
+        {
+            SysUser newAssignee = sysUserService.selectUserById(ticket.getAssigneeId());
+            if (newAssignee != null)
+            {
+                ticket.setAssigneeDeptId(newAssignee.getDeptId());
+            }
+        }
         int rows;
         if (currentStatus == TicketStatus.ASSIGNED)
         {
@@ -473,7 +503,11 @@ public class ItTicketServiceImpl implements IItTicketService
             {
                 if (ticket.getAssigneeId() != null)
                 {
-                    ticket.setAssigneeDeptId(existing.getAssigneeDeptId());
+                    SysUser newAssignee = sysUserService.selectUserById(ticket.getAssigneeId());
+                    if (newAssignee != null)
+                    {
+                        ticket.setAssigneeDeptId(newAssignee.getDeptId());
+                    }
                 }
             }
             case RESOLVE ->

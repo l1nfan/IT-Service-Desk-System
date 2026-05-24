@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itsm.ticket.mapper.ticket.ItTicketEvaluationMapper">
+
+    <resultMap type="ItTicketEvaluation" id="ItTicketEvaluationResult">
+        <id     property="evaluationId"    column="evaluation_id"     />
+        <result property="ticketId"        column="ticket_id"         />
+        <result property="satisfaction"    column="satisfaction"      />
+        <result property="responseSpeed"   column="response_speed"    />
+        <result property="serviceAttitude" column="service_attitude"  />
+        <result property="resolveQuality"  column="resolve_quality"   />
+        <result property="content"         column="content"           />
+        <result property="evaluatorId"     column="evaluator_id"      />
+        <result property="evaluateTime"    column="evaluate_time"     />
+        <result property="delFlag"         column="del_flag"          />
+        <result property="createBy"        column="create_by"         />
+        <result property="createTime"      column="create_time"       />
+        <result property="updateBy"        column="update_by"         />
+        <result property="updateTime"      column="update_time"       />
+        <result property="remark"          column="remark"            />
+        <result property="evaluatorName"   column="evaluator_name"    />
+    </resultMap>
+
+    <sql id="selectEvaluationVo">
+        select e.evaluation_id, e.ticket_id, e.satisfaction, e.response_speed,
+               e.service_attitude, e.resolve_quality, e.content, e.evaluator_id,
+               e.evaluate_time, e.del_flag, e.create_by, e.create_time,
+               e.update_by, e.update_time, e.remark,
+               u.nick_name as evaluator_name
+        from it_ticket_evaluation e
+            left join sys_user u on e.evaluator_id = u.user_id
+    </sql>
+
+    <select id="selectEvaluationById" parameterType="Long" resultMap="ItTicketEvaluationResult">
+        <include refid="selectEvaluationVo"/>
+        where e.evaluation_id = #{evaluationId} and e.del_flag = '0'
+    </select>
+
+    <select id="selectEvaluationByTicketId" parameterType="Long" resultMap="ItTicketEvaluationResult">
+        <include refid="selectEvaluationVo"/>
+        where e.ticket_id = #{ticketId} and e.del_flag = '0'
+    </select>
+
+    <select id="selectEvaluationList" parameterType="ItTicketEvaluation" resultMap="ItTicketEvaluationResult">
+        <include refid="selectEvaluationVo"/>
+        <where>
+            e.del_flag = '0'
+            <if test="ticketId != null">AND e.ticket_id = #{ticketId}</if>
+            <if test="evaluatorId != null">AND e.evaluator_id = #{evaluatorId}</if>
+            <if test="satisfaction != null">AND e.satisfaction = #{satisfaction}</if>
+        </where>
+        order by e.create_time desc
+    </select>
+
+    <insert id="insertEvaluation" parameterType="ItTicketEvaluation" useGeneratedKeys="true" keyProperty="evaluationId">
+        insert into it_ticket_evaluation
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="ticketId != null">ticket_id,</if>
+            <if test="satisfaction != null">satisfaction,</if>
+            <if test="responseSpeed != null">response_speed,</if>
+            <if test="serviceAttitude != null">service_attitude,</if>
+            <if test="resolveQuality != null">resolve_quality,</if>
+            <if test="content != null">content,</if>
+            <if test="evaluatorId != null">evaluator_id,</if>
+            <if test="evaluateTime != null">evaluate_time,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="ticketId != null">#{ticketId},</if>
+            <if test="satisfaction != null">#{satisfaction},</if>
+            <if test="responseSpeed != null">#{responseSpeed},</if>
+            <if test="serviceAttitude != null">#{serviceAttitude},</if>
+            <if test="resolveQuality != null">#{resolveQuality},</if>
+            <if test="content != null">#{content},</if>
+            <if test="evaluatorId != null">#{evaluatorId},</if>
+            <if test="evaluateTime != null">#{evaluateTime},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateEvaluation" parameterType="ItTicketEvaluation">
+        update it_ticket_evaluation
+        <set>
+            <if test="satisfaction != null">satisfaction = #{satisfaction},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = now()
+        </set>
+        where evaluation_id = #{evaluationId}
+    </update>
+
+    <update id="deleteEvaluationById" parameterType="Long">
+        update it_ticket_evaluation set del_flag = '2' where evaluation_id = #{evaluationId}
+    </update>
+
+</mapper>
